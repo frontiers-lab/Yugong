@@ -104,6 +104,28 @@ Run daily at 3 AM:
 
 With `enable_heartbeat = true`, a duplicate run on the same UTC day logs, sends an alert email and stops instead of editing twice.
 
+### Public-test cleanup queue
+
+`profiles/cleanup.toml` is a self-contained profile for the sandbox test:
+
+- source `Category:Yugong待清理页面`, done `Category:Yugong已清理页面`;
+- only subpages under `User:LEMON-bot/`, `Template:沙盒/`, `Qiuwen:沙盒/` and `Module:沙盒/`;
+- queue mode bypasses `cache/<wiki_tag>.json`; a page leaves the queue only when the
+  category swap is saved, so failed pages are retried next run;
+- `enable_heartbeat` must be false (the queue runs several times a day).
+
+Run it with:
+
+```bash
+YUGONG_SETTINGS=profiles/cleanup.toml .venv/bin/python main.py
+```
+
+`profiles/run-cleanup.sh` sources the OAuth token from
+`~/.config/yugong/oauth.env` (see `profiles/oauth.env.example`). Schedule it at
+9:00 / 12:00 / 15:00 / 18:00 with either the launchd plist
+(`profiles/cn.qiuwen.yugong.cleanup.plist`) or the cron line in
+`profiles/cleanup.cron`.
+
 ## Robot vs manual mode
 
 | Setting | Robot mode | Manual mode |

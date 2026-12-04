@@ -31,7 +31,7 @@ import pywikibot
 from src.Yugong.core.logger import configure_logging, logger
 from src.Yugong.core.mailer import mailer
 from src.Yugong.core.manifest import Manifest
-from src.Yugong.core.settings import settings
+from src.Yugong.core.settings import settings, title_matches_prefixes
 from src.Yugong.core.template_formatter import formatter
 from src.Yugong.core.wiki import wiki
 from src.Yugong.core.wikitext import Wikitext
@@ -221,16 +221,27 @@ def _do_jobs_locked() -> None:
 
     _ = wiki.site  # triggers lazy init + OAuth validation
 
-    manifest = Manifest(os.path.join(PROJECT_ROOT, "cache", f"{settings.wiki_tag}.json"))
-    todo_list = _prepare_manifest(manifest, _get_todo_list())
+    queue_mode = bool(str(settings.queue_done_category).strip())
+    if queue_mode:
+        # The wiki category is the queue; a page leaves it only when the
+        # category swap is saved, so failed pages are retried next run.
+        todo_list = _get_queue_todo_list()
+        if not todo_list:
+            logger.info("Cleanup queue is empty; nothing to do")
+            print("Cleanup queue is empty.")
+            return
+        manifest = None
+    else:
+        manifest = Manifest(os.path.join(PROJECT_ROOT, "cache", f"{settings.wiki_tag}.json"))
+        todo_list = _prepare_manifest(manifest, _get_todo_list())
 
-    # Claim the day only now that the connection works and there is work to do,
-    # so a failed connection does not block a retry later today.
-    if settings.enable_heartbeat:
-        record_heartbeat(
-            file=daily_heartbeat_file(),
-            content=heartbeat_content(wiki_tag=settings.wiki_tag),
-        )
+        # Claim the day only now that the connection works and there is work to
+        # do, so a failed connection does not block a retry later today.
+        if settings.enable_heartbeat:
+            record_heartbeat(
+                file=daily_heartbeat_file(),
+                content=heartbeat_content(wiki_tag=settings.wiki_tag),
+            )
 
     for page_name in list(todo_list):
         try:
@@ -253,10 +264,11 @@ def _do_jobs_locked() -> None:
             # Skipped for safety: keep it queued so a later run retries it.
             continue
 
-        manifest.data["todo"] = [
-            name for name in manifest.data.get("todo", []) if name != page_name
-        ]
-        manifest.save()
+        if manifest is not None:
+            manifest.data["todo"] = [
+                name for name in manifest.data.get("todo", []) if name != page_name
+            ]
+            manifest.save()
 
     print("All done!")
 
@@ -328,6 +340,30 @@ def _get_todo_list() -> list[str]:
         )
 
     return sorted(todo)
+
+
+def _get_queue_todo_list() -> list[str]:
+    """Return allowed sandbox subpages currently in the cleanup category."""
+    category_name = strip_namespace_prefix(settings.category, "Category")
+    category = pywikibot.Category(wiki.site, f"Category:{category_name}")
+    members = sorted({page.title() for page in category.members(namespaces=None)})
+    allowed = [
+        title
+        for title in members
+        if title_matches_prefixes(title, settings.queue_allowed_prefixes)
+    ]
+    allowed_set = set(allowed)
+    skipped = [title for title in members if title not in allowed_set]
+    if skipped:
+        logger.warning(
+            f"Cleanup queue: ignored {len(skipped)} page(s) outside the allowed "
+            "prefixes: " + ", ".join(skipped[:10]) + ("…" if len(skipped) > 10 else "")
+        )
+
+    limit = int(settings.queue_max_pages_per_run)
+    if limit > 0:
+        allowed = allowed[:limit]
+    return allowed
 
 
 def _titles_for_pageids(start: int, end: int) -> list[str]:

@@ -62,6 +62,25 @@ class CangjieTest(unittest.TestCase):
         self.assertIn("<pre>中國大陸</pre>", result)
         self.assertIn("<math>中國大陸</math>", result)
 
+    def test_japanese_lang_tagged_content_is_untouched(self) -> None:
+        text = (
+            "{{NoteTA|1=zh-cn:中国大陆;zh-tw:中國大陸;}}\n"
+            "中國大陸 "
+            "{{lang|ja|日本語}} "
+            '<span lang="ja">日本語</span> '
+            '<i xml:lang="ja-Latn">日本語</i> '
+            "<span lang=ja>日本語</span> "
+            '<span lang="zh">日本語</span>'
+        )
+        result = run_cangjie(text, opencc=lambda value: value.replace("語", "语"))
+        self.assertIn("中国大陆", result)
+        self.assertIn("{{lang|ja|日本語}}", result)
+        self.assertIn('<span lang="ja">日本語</span>', result)
+        self.assertIn('<i xml:lang="ja-Latn">日本語</i>', result)
+        self.assertIn("<span lang=ja>日本語</span>", result)
+        # Only Japanese-tagged content is protected.
+        self.assertIn('<span lang="zh">日本语</span>', result)
+
     def test_conversion_markup_urls_and_categories_are_untouched(self) -> None:
         text = (
             "{{NoteTA|1=zh-cn:中国大陆;zh-tw:中國大陸;}}\n"

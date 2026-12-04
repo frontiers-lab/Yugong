@@ -101,6 +101,18 @@ def _convert_text(text: str, convert: Any) -> str:
     return "".join(pieces)
 
 
+def _tag_language(node: mph.nodes.Tag) -> str:
+    """Return the primary language subtag of a tag's ``lang``/``xml:lang``."""
+    for attribute in node.attributes:
+        name = str(attribute.name).strip().lower()
+        if name not in {"lang", "xml:lang"}:
+            continue
+        value = str(attribute.value or "").strip().strip("'\"").lower()
+        if value:
+            return value.split("-", 1)[0]
+    return ""
+
+
 def _convert_code(code: mph.wikicode.Wikicode, convert: Any) -> None:
     """Convert visible text nodes in *code*, recursively where safe."""
     for node in list(code.nodes):
@@ -125,7 +137,7 @@ def _convert_code(code: mph.wikicode.Wikicode, convert: Any) -> None:
 
         elif isinstance(node, mph.nodes.Tag):
             tag_name = str(node.tag).strip().lower()
-            if tag_name in PROTECTED_TAGS:
+            if tag_name in PROTECTED_TAGS or _tag_language(node) == "ja":
                 continue
             if node.contents is not None:
                 _convert_code(node.contents, convert)

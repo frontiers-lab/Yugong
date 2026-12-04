@@ -1,0 +1,3 @@
+# Add with `crontab -e` on a server (macOS should prefer the launchd plist).
+# The wrapper sources ~/.config/yugong/oauth.env, so no token is stored here.
+0 9,12,15,18 * * * /Users/ruping/Documents/Develop/yugong/profiles/run-cleanup.sh >> /Users/ruping/Documents/Develop/yugong/logs/cleanup.log 2>&1

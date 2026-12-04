@@ -1,0 +1,35 @@
+# Public-test cleanup profile.  Use:
+#   YUGONG_SETTINGS=/abs/path/profiles/cleanup.toml .venv/bin/python main.py
+#
+# Pages in Category:Yugong待清理页面 are processed only when they are subpages
+# of the prefixes below; afterwards the category is switched to
+# Category:Yugong已清理页面.
+
+api_endpoint = "https://www.qiuwenbaike.cn/"
+is_owner_only = true
+bot_name = "LEMON-bot"
+wiki_domain = "www.qiuwenbaike.cn"
+wiki_lang = "zh"
+wiki_family = "qiuwen"
+wiki_tag = "wiki"
+
+category = "Yugong待清理页面"
+queue_done_category = "Yugong已清理页面"
+queue_allowed_prefixes = [
+  "User:LEMON-bot/",
+  "Template:沙盒/",
+  "Qiuwen:沙盒/",
+  "Module:沙盒/",
+]
+queue_max_pages_per_run = 50
+
+bypass_confirm_settings = true
+submit_changes = true
+enable_cangjie = true
+enable_invisible_chars_fix = false
+enable_isbn_normalise = false
+enable_heartbeat = false
+
+max_acceptable_diff_size = 2000
+edit_comment = "公开测试：清理沙盒页面并更新 Yugong 分类 (gh:Lemons-LM/Yugong)"
+log_level = 3

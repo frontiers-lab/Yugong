@@ -36,6 +36,30 @@ def default_settings_path() -> Path:
     return Path(override) if override else PROJECT_ROOT / "settings.toml"
 
 
+def title_matches_prefixes(title: str, prefixes: list[str]) -> bool:
+    """Whether *title* is under one of *prefixes* (case-insensitive).
+
+    Prefixes are expected to end in ``/`` so only subpages match.
+    """
+    folded = title.casefold()
+    return any(folded.startswith(prefix.casefold()) for prefix in prefixes if prefix)
+
+
+_CATEGORY_PREFIXES: tuple[str, ...] = (
+    "category:", "分类:", "分類:", "catégorie:",
+)
+
+
+def bare_category_name(value: str) -> str:
+    """Drop a leading ``Category:`` (or localized) prefix."""
+    text = str(value).strip()
+    folded = text.casefold()
+    for prefix in _CATEGORY_PREFIXES:
+        if folded.startswith(prefix):
+            return text[len(prefix):].strip()
+    return text
+
+
 class Settings:
     """Values from ``settings.toml``, falling back to the defaults declared here."""
 
@@ -60,6 +84,12 @@ class Settings:
     page_id_end: int = 0
     linked_template: str = ""
     category: str = ""
+    # Public-test cleanup queue.  Setting ``queue_done_category`` switches the
+    # run into queue mode: pages in ``category`` are filtered by
+    # ``queue_allowed_prefixes`` and moved to ``queue_done_category`` afterwards.
+    queue_done_category: str = ""
+    queue_allowed_prefixes: list[str] = []
+    queue_max_pages_per_run: int = 0
 
     # ── Behaviour ─────────────────────────────────────────────────────
     bypass_confirm_settings: bool = False
@@ -185,6 +215,7 @@ class Settings:
             "bot_name", "wiki_domain", "wiki_lang", "wiki_family", "wiki_tag",
             "linked_template", "category", "edit_comment",
             "isbn_template_style", "isbn_range_message_path",
+            "queue_done_category",
         )
         for name in string_fields:
             value = getattr(self, name)
@@ -212,7 +243,8 @@ class Settings:
 
         int_fields = (
             "page_id_start", "page_id_end", "max_acceptable_diff_size",
-            "request_max_tries", "request_timeout", "log_level",
+            "queue_max_pages_per_run", "request_max_tries", "request_timeout",
+            "log_level",
         )
         for name in int_fields:
             value = getattr(self, name)
@@ -224,7 +256,7 @@ class Settings:
 
         list_fields = (
             "safe_tag_list", "unsafe_tag_list", "mail_recipients",
-            "isbn_template_names",
+            "isbn_template_names", "queue_allowed_prefixes",
         )
         for name in list_fields:
             value = getattr(self, name)
@@ -313,6 +345,43 @@ class Settings:
                 "Warning: Check # About Task part defined in settings.toml. \n"
                 "Set page_id_start (optionally with page_id_end), linked_template "
                 "or category so the program knows what to do."
+            )
+
+        # Public-test cleanup queue: the three values only make sense together.
+        queue_done = str(self.queue_done_category).strip()
+        if queue_done or self.queue_allowed_prefixes:
+            if not queue_done or not self.queue_allowed_prefixes:
+                raise ValueError(
+                    "Warning: queue_done_category and queue_allowed_prefixes must "
+                    "be set together in settings.toml."
+                )
+            if not str(self.category).strip():
+                raise ValueError(
+                    "Warning: queue_done_category requires category to name the "
+                    "source queue in settings.toml."
+                )
+            if bare_category_name(queue_done).casefold() == bare_category_name(
+                self.category
+            ).casefold():
+                raise ValueError(
+                    "Warning: queue_done_category must differ from category in "
+                    "settings.toml."
+                )
+            for prefix in self.queue_allowed_prefixes:
+                if not prefix.endswith("/"):
+                    raise ValueError(
+                        f"Warning: queue_allowed_prefixes entry {prefix!r} must end "
+                        "with '/' so only subpages are matched."
+                    )
+            if self.enable_heartbeat:
+                raise ValueError(
+                    "Warning: enable_heartbeat must be false for the cleanup queue; "
+                    "the queue runs several times per day."
+                )
+
+        if int(self.queue_max_pages_per_run) < 0:
+            raise ValueError(
+                "Warning: queue_max_pages_per_run must not be negative."
             )
 
         if int(self.page_id_start) < 0 or int(self.page_id_end) < 0:

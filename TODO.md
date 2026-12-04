@@ -15,6 +15,8 @@
 - [x] **Lint fixes** — `extensions/lint_fixes.py` handles obsolete tags, obsolete presentation attributes (including wikitable cells), self-closing non-void tags, empty headings, empty list items, duplicate bare image sizes and empty category sort keys; every `<center>` becomes `{{Center|…}}`
 - [x] **Category policy (QW:CAT)** — `extensions/category_policy.py` normalises the `Category:` prefix, removes duplicate category links and redundant sort keys (including pure pinyin/English indexes and category-name keys), and adds `{{catnav|auto=1}}` to category pages
 - [x] **Void redirects** — `rm_void_template` preloads the 1,300+ redirects to `Template:Void`, follows redirect chains, and removes them without per-template API calls
+- [x] **Japanese text protection** — `cangjie` skips tags whose `lang`/`xml:lang` primary subtag is `ja`; template nodes (`{{lang|ja|…}}` and wrappers) were already untouched
+- [x] **Public-test cleanup queue** — `profiles/cleanup.toml` + `queue_done_category`/`queue_allowed_prefixes`: only sandbox subpages are processed and the queue category is swapped to `Category:Yugong已清理页面` on success; launchd/cron wrappers included
 
 ## Pending
 

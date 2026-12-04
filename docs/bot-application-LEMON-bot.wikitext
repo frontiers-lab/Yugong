@@ -1,0 +1,10 @@
+====[[User:LEMON-bot]]====
+:{{status|新申请}}<!-- 请勿修改本行，留予授权者填写 -->
+:{{rfp/core|LEMON-bot}}
+:申请机器人权限，用于 YuGong（愚公）的公开测试。它能做这些清理：
+:* '''模板'''：弃用模板迁移、Cite 管道、重复/未定义 ref、Void 重定向；
+:* '''分类与排版'''：分类链接与排序键规范化、过时 HTML 标签、nowrap、不可见字符；
+:* '''正文'''：可选转换为大陆简体（模板、代码及 <code>lang="ja"</code> 内容不转换）。
+:想试用的话，在 <code>Template:沙盒/</code>、<code>Qiuwen:沙盒/</code>、<code>Module:沙盒/</code>、<code>User:LEMON-bot/</code> 的任意子页面加入 <code><nowiki>[[Category:Yugong待清理页面]]</nowiki></code>；机器人每天 9:00 / 12:00 / 15:00 / 18:00（CST）处理一次，成功后把分类改为 <code><nowiki>[[Category:Yugong已清理页面]]</nowiki></code>。只处理这四个前缀下的子页面，不碰条目命名空间。
+:详情与停止方法见 [[User:LEMON-bot]]；操作者为 [[User:Lemonade]]。十分感谢。
+——~~~~

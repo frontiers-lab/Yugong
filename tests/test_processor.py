@@ -415,5 +415,46 @@ class DevModeTest(unittest.TestCase):
                 run_dev_mode("/nonexistent/in.wikitext", "/tmp/out.wikitext")
 
 
+class _FakeCategoryPage:
+    def __init__(self, title: str) -> None:
+        self._title = title
+
+    def title(self) -> str:
+        return self._title
+
+
+class QueueTodoListTest(unittest.TestCase):
+    def _run(self, titles: list[str], *, limit: int = 0) -> list[str]:
+        category = mock.Mock()
+        category.members.return_value = [_FakeCategoryPage(t) for t in titles]
+        with mock.patch.object(do_jobs.pywikibot, "Category", return_value=category), \
+             mock.patch.object(do_jobs, "wiki", mock.Mock(site=object())), \
+             mock.patch.object(do_jobs.settings, "category", "Yugong待清理页面"), \
+             mock.patch.object(
+                 do_jobs.settings,
+                 "queue_allowed_prefixes",
+                 ["User:LEMON-bot/", "Template:沙盒/"],
+             ), \
+             mock.patch.object(do_jobs.settings, "queue_max_pages_per_run", limit):
+            return do_jobs._get_queue_todo_list()
+
+    def test_only_allowed_prefixes_are_returned(self) -> None:
+        self.assertEqual(
+            self._run([
+                "User:LEMON-bot/test/1",
+                "Template:沙盒/Lemonade",
+                "Template:Other/1",
+                "Qiuwen:沙盒/foo",
+            ]),
+            ["Template:沙盒/Lemonade", "User:LEMON-bot/test/1"],
+        )
+
+    def test_limit_truncates_the_queue(self) -> None:
+        self.assertEqual(
+            self._run(["User:LEMON-bot/a", "User:LEMON-bot/b"], limit=1),
+            ["User:LEMON-bot/a"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

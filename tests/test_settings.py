@@ -146,6 +146,53 @@ class SettingsValidationTest(unittest.TestCase):
         self.assertIn("safety limit", str(ctx.exception))
 
 
+class CleanupQueueSettingsTest(unittest.TestCase):
+    def test_queue_settings_are_accepted(self) -> None:
+        make_settings(
+            queue_done_category="Yugong已清理页面",
+            queue_allowed_prefixes=["User:LEMON-bot/"],
+            queue_max_pages_per_run=50,
+        ).validate()
+
+    def test_both_queue_keys_are_required_together(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            make_settings(queue_done_category="Yugong已清理页面").validate()
+        self.assertIn("queue_allowed_prefixes", str(ctx.exception))
+
+        with self.assertRaises(ValueError) as ctx:
+            make_settings(queue_allowed_prefixes=["User:LEMON-bot/"]).validate()
+        self.assertIn("queue_done_category", str(ctx.exception))
+
+    def test_done_category_must_differ_from_source(self) -> None:
+        with self.assertRaises(ValueError):
+            make_settings(
+                category="Yugong待清理页面",
+                queue_done_category="Category:Yugong待清理页面",
+                queue_allowed_prefixes=["User:LEMON-bot/"],
+            ).validate()
+
+    def test_prefix_must_end_with_slash(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            make_settings(
+                queue_done_category="Yugong已清理页面",
+                queue_allowed_prefixes=["User:LEMON-bot"],
+            ).validate()
+        self.assertIn("end with '/'", str(ctx.exception))
+
+    def test_heartbeat_is_rejected_in_queue_mode(self) -> None:
+        with self.assertRaises(ValueError) as ctx:
+            make_settings(
+                queue_done_category="Yugong已清理页面",
+                queue_allowed_prefixes=["User:LEMON-bot/"],
+                enable_heartbeat=True,
+            ).validate()
+        self.assertIn("enable_heartbeat", str(ctx.exception))
+
+    def test_negative_max_pages_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            make_settings(queue_max_pages_per_run=-1).validate()
+
+
 class PageidRangeTest(unittest.TestCase):
     def test_disabled_when_start_is_zero(self) -> None:
         self.assertIsNone(make_settings(page_id_start=0, page_id_end=99).pageid_range())
